@@ -156,7 +156,51 @@ class InstallUpstreamKernel(unittest.TestCase):
             con.run_command("make %s" % self.config)
             log.debug("Compile and install linux kernel")
             
-            con.run_command("cd %s && make -j %d -s && make modules && make modules_install && make install" % (linux_path, onlinecpus), timeout=self.host_cmd_timeout)
+
+            con.run_command("cd %s && make %s" % (linux_path, self.config),
+                timeout=self.host_cmd_timeout)
+
+            log.debug("Compile and install linux kernel")
+
+            log.info("Building kernel")
+            con.run_command(
+                "cd %s && make -j %d" % (linux_path, onlinecpus),
+                timeout=self.host_cmd_timeout
+            )
+
+            log.info("Building kernel modules")
+            con.run_command(
+                "cd %s && make modules -j %d" % (linux_path, onlinecpus),
+            timeout=self.host_cmd_timeout
+            )
+
+            log.info("Checking source ibmveth module")
+            con.run_command(
+                "cd %s && ls -lh drivers/net/ethernet/ibm/ibmveth.ko && "
+                "file drivers/net/ethernet/ibm/ibmveth.ko && "
+                "test -s drivers/net/ethernet/ibm/ibmveth.ko" % linux_path
+            )
+
+            log.info("Installing kernel modules")
+            con.run_command(
+                "cd %s && make modules_install" % linux_path,
+                timeout=self.host_cmd_timeout
+            )
+
+            log.info("Checking installed ibmveth module")
+            con.run_command(
+                "KVER=$(cat %s/include/config/kernel.release); "
+                "ls -lh /lib/modules/$KVER/kernel/drivers/net/ethernet/ibm/ibmveth.ko && "
+                "test -s /lib/modules/$KVER/kernel/drivers/net/ethernet/ibm/ibmveth.ko"
+                % linux_path
+            )
+
+            log.info("Installing kernel")
+            con.run_command(
+                "cd %s && make install" % linux_path,
+                timeout=self.host_cmd_timeout
+            )
+
 
             expected_kernel = con.run_command("cat %s/include/config/kernel.release" % linux_path)[-1].strip()
 
