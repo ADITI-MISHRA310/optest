@@ -219,6 +219,12 @@ class InstallUpstreamKernel(unittest.TestCase):
                 con.run_command(
                     "grub2-mkconfig --output=/boot/grub2/grub.cfg"
                 )
+                
+                log.info("Syncing filesystem before LPAR shutdown")
+                con.run_command("sync", timeout=120)
+
+                log.info("Filesystem sync completed")
+
 
                 log.debug("Rebooting after kernel install...")
 
