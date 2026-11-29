@@ -136,14 +136,12 @@ class InstallUpstreamKernel(unittest.TestCase):
 
                 log.debug("Applying the patches")
                 con.run_command("git am patches/*.mbx")
-            
             if self.msg_id:
-                #con.run_command('echo "CONFIG_LOCALVERSION=\\"-%s\\"" >> .config' % self.msg_id)
-
-                max_len = 40   # keep safely below kernel 64 limit
-                local_ver = self.msg_id[:max_len]
-
-                con.run_command('echo "CONFIG_LOCALVERSION=\\"-%s\\"" >> .config' % local_ver)
+                local_ver = "-custom-patch"
+                con.run_command(
+                    'scripts/config --file .config --set-str LOCALVERSION "%s"'
+                    % local_ver
+                )
             
             if self.config_path:
                 if is_url(self.config_path):
@@ -209,10 +207,14 @@ class InstallUpstreamKernel(unittest.TestCase):
             if not self.use_kexec:
                 # FIXME: Handle distributions which do not support grub
                 
-                con.run_command(
-                    'grubby --update-kernel=/boot/vmlinuz-%s '
-                    '--args="%s"'
-                            % (expected_kernel, self.append_kernel_cmdline))
+                grubby_cmd = (
+                        'grubby --update-kernel=/boot/vmlinuz-%s' % expected_kernel
+                )
+
+                if self.append_kernel_cmdline:
+                    grubby_cmd += ' --args="%s"' % self.append_kernel_cmdline
+
+                con.run_command(grubby_cmd)
 
                 con.run_command(
                     "grub2-mkconfig --output=/boot/grub2/grub.cfg"
